@@ -28,6 +28,9 @@ jobs:
     steps:
       - name: Checkout Branch
         uses: actions/checkout@v3
+        with:
+          # Scheduled and manual runs always work from main; PRs use the default ref.
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
       - name: Compress Images
         id: calibre
         uses: calibreapp/image-actions@main
@@ -36,10 +39,9 @@ jobs:
           # For non-Pull Requests, run in compressOnly mode and will PR after.
           compressOnly: ${{ github.event_name != 'pull_request' }}
       - name: Create Pull Request
-        # If it's not a Pull Request then commit any changes as a new PR.
-        if: |
-          github.event_name != 'pull_request' &&
-          steps.calibre.outputs.markdown != ''
+        # For non-Pull Requests, always run: with changes it opens or updates the rolling PR;
+        # with none it closes an obsolete PR and deletes the leftover branch.
+        if: github.event_name != 'pull_request'
         uses: peter-evans/create-pull-request@v8
         with:
           title: Auto Compress Images
